@@ -1,7 +1,16 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-brand: var(--color-slate-950);
+  /* Ciemna neutralna baza — bez niebieskiego odcienia */
+  --color-brand: #070908;
+  --color-surface: #101411;
+
+  /* Zieleń dopasowana do napisu SAITS (do ew. doregulowania pipetą) */
+  --color-accent: #00ab00;
+  --color-accent-hover: #19bf19;
+
+  /* Środkowy odcień z odcisku palca (dobry do detali i animacji w Hero) */
+  --color-accent-soft: #87d363;
 }
 
 @layer base {

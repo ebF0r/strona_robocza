@@ -1,0 +1,57 @@
+---
+import { siteConfig } from "../../data/site";
+import SocialLinks from "../ui/SocialLinks.astro";
+
+const currentYear = new Date().getFullYear();
+---
+
+<footer id="kontakt" class="border-t border-white/10 bg-surface/60">
+  <div class="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-3">
+    <!-- O kole + afiliacja -->
+    <div class="space-y-3">
+      <p class="text-lg font-bold text-white">{siteConfig.fullName}</p>
+      <p class="text-sm leading-relaxed text-zinc-400">
+        {siteConfig.university}
+      </p>
+    </div>
+
+    <!-- Szybka nawigacja -->
+    <div>
+      <h2 class="mb-3 text-sm font-semibold tracking-wider text-zinc-200 uppercase">
+        Nawigacja
+      </h2>
+      <ul class="space-y-1">
+        {siteConfig.nav.map((item) => (
+          <li>
+            <a
+              href={item.href}
+              class="hover:text-accent active:text-accent -mx-2 inline-block rounded-md px-2 py-1.5 text-sm text-zinc-400 transition-colors hover:bg-white/5 active:bg-white/10"
+            >
+              {item.label}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+
+    <!-- Kontakt i komplet social mediów -->
+    <div class="space-y-4">
+      <h2 class="text-sm font-semibold tracking-wider text-zinc-200 uppercase">
+        Kontakt i społeczność
+      </h2>
+      <address class="not-italic">
+        <a
+          href={`mailto:${siteConfig.email}`}
+          class="text-accent text-sm transition-colors hover:text-accent-hover active:text-accent-hover"
+        >
+          {siteConfig.email}
+        </a>
+      </address>
+      <SocialLinks />
+    </div>
+  </div>
+
+  <div class="border-t border-white/10 py-5 text-center text-xs text-zinc-500">
+    © {currentYear} {siteConfig.fullName}. Wszelkie prawa zastrzeżone.
+  </div>
+</footer>

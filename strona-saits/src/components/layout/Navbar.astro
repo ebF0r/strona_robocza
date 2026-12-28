@@ -1,0 +1,242 @@
+---
+import { siteConfig } from "../../data/site";
+import SocialLinks from "../ui/SocialLinks.astro";
+import { Image } from "astro:assets";
+import logo from "../../assets/logos/logo.png";
+
+const currentPath = Astro.url.pathname;
+
+const isActive = (href: string) =>
+  !href.includes("#") &&
+  (currentPath === href || currentPath.startsWith(`${href}/`));
+
+const getSectionId = (href: string) =>
+  href.startsWith("/#") ? href.slice(2) : undefined;
+---
+
+<header class="bg-brand/85 sticky top-0 z-50 border-b border-white/10 backdrop-blur-md">
+  <div class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+    <!-- Logo -->
+    <a
+      href="/"
+      class="flex shrink-0 items-center"
+      aria-label="SAITS — strona główna"
+    >
+      <Image
+        src={logo}
+        alt="SAITS"
+        class="h-16 w-auto sm:h-18"
+        loading="eager"
+      />
+    </a>
+
+    <!-- Linki desktop: mniejszy gap, większy padding na samych linkach -->
+    <nav
+      aria-label="Nawigacja główna"
+      class="hidden items-center gap-1 lg:flex"
+    >
+      {siteConfig.nav.map((item) => {
+        const active = isActive(item.href);
+
+        return (
+          <a
+            href={item.href}
+            data-section-id={getSectionId(item.href)}
+            data-active={active ? "true" : undefined}
+            aria-current={active ? "page" : undefined}
+            class="group hover:text-white active:bg-white/10 active:text-accent data-[active=true]:bg-accent/10 data-[active=true]:text-accent relative rounded-lg px-3.5 py-2.5 text-sm font-medium text-zinc-300 transition-colors hover:bg-white/5"
+          >
+            {item.label}
+            <span
+              aria-hidden="true"
+              class="bg-accent pointer-events-none absolute inset-x-3 bottom-1 h-0.5 origin-center scale-x-0 rounded-full transition-transform duration-200 group-data-[active=true]:scale-x-100"
+            />
+          </a>
+        );
+      })}
+    </nav>
+
+    <!-- Sociale + CTA Discord + hamburger -->
+    <div class="flex items-center gap-2 sm:gap-3">
+      <SocialLinks onlyPrimary class="hidden sm:flex" />
+
+      <button
+        id="menu-toggle"
+        type="button"
+        aria-expanded="false"
+        aria-controls="mobile-menu"
+        aria-label="Otwórz menu"
+        class="inline-flex size-9 touch-manipulation items-center justify-center rounded-lg border border-white/10 text-zinc-200 transition-colors hover:bg-white/5 active:bg-white/10 lg:hidden"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          class="size-5"
+          aria-hidden="true"
+        >
+          <path
+            id="icon-open"
+            stroke-linecap="round"
+            d="M4 7h16M4 12h16M4 17h16"
+          />
+          <path
+            id="icon-close"
+            stroke-linecap="round"
+            d="M6 6l12 12M18 6L6 18"
+            class="hidden"
+          />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Menu mobilne -->
+  <div
+    id="mobile-menu"
+    class="border-t border-white/10 bg-brand hidden lg:hidden"
+  >
+    <nav
+      aria-label="Nawigacja mobilna"
+      class="mx-auto max-w-6xl space-y-1 px-4 py-4 sm:px-6"
+    >
+      {siteConfig.nav.map((item) => {
+        const active = isActive(item.href);
+
+        return (
+          <a
+            href={item.href}
+            data-section-id={getSectionId(item.href)}
+            data-active={active ? "true" : undefined}
+            aria-current={active ? "page" : undefined}
+            class="group active:bg-white/10 active:text-accent data-[active=true]:bg-accent/10 data-[active=true]:text-accent relative block touch-manipulation rounded-lg py-3 pr-3.5 pl-4 text-base font-medium text-zinc-200 transition-colors hover:bg-white/5 hover:text-white"
+          >
+            <span
+              aria-hidden="true"
+              class="bg-accent pointer-events-none absolute top-1/2 left-1.5 h-5 w-1 -translate-y-1/2 scale-y-0 rounded-full transition-transform duration-200 group-data-[active=true]:scale-y-100"
+            />
+            {item.label}
+          </a>
+        );
+      })}
+
+      <div class="border-t border-white/10 pt-4">
+        <p class="mb-2 px-4 text-xs font-medium tracking-wider text-zinc-400 uppercase">
+          Znajdź nas
+        </p>
+        <SocialLinks class="px-4" />
+      </div>
+    </nav>
+  </div>
+</header>
+
+<script>
+  // Obsługa menu mobilnego
+  const toggle = document.getElementById("menu-toggle");
+  const menu = document.getElementById("mobile-menu");
+  const iconOpen = document.getElementById("icon-open");
+  const iconClose = document.getElementById("icon-close");
+
+  if (toggle && menu && iconOpen && iconClose) {
+    const setOpen = (open: boolean) => {
+      menu.classList.toggle("hidden", !open);
+      iconOpen.classList.toggle("hidden", open);
+      iconClose.classList.toggle("hidden", !open);
+      toggle.setAttribute("aria-expanded", String(open));
+      toggle.setAttribute("aria-label", open ? "Zamknij menu" : "Otwórz menu");
+    };
+
+    toggle.addEventListener("click", () => {
+      const isOpen = toggle.getAttribute("aria-expanded") === "true";
+      setOpen(!isOpen);
+    });
+
+    menu.querySelectorAll("a").forEach((link) => {
+      link.addEventListener("click", () => setOpen(false));
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") setOpen(false);
+    });
+  }
+
+  // Podświetlanie aktywnej sekcji podczas scrollowania (scroll-spy)
+  const header = document.querySelector("header");
+  const sectionLinks =
+    document.querySelectorAll<HTMLAnchorElement>("a[data-section-id]");
+  const sectionIds = Array.from(
+    new Set(
+      Array.from(sectionLinks)
+        .map((link) => link.dataset.sectionId)
+        .filter((id): id is string => Boolean(id)),
+    ),
+  );
+  const sections = sectionIds
+    .map((id) => document.getElementById(id))
+    .filter((el): el is HTMLElement => el !== null)
+    .sort((a, b) =>
+      a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
+    );
+
+  // Uruchamiaj tylko na stronie głównej (gdzie są sekcje w <main>)
+  const isHomeWithSections = sections.some((el) => el.closest("main") !== null);
+
+  if (isHomeWithSections) {
+    const setActiveSection = (activeId: string | null) => {
+      sectionLinks.forEach((link) => {
+        const matches =
+          Boolean(activeId) && link.dataset.sectionId === activeId;
+        if (matches) {
+          link.setAttribute("data-active", "true");
+          link.setAttribute("aria-current", "location");
+        } else {
+          link.removeAttribute("data-active");
+          link.removeAttribute("aria-current");
+        }
+      });
+    };
+
+    const getActiveSectionId = (): string | null => {
+      const atBottom =
+        window.scrollY > 0 &&
+        window.innerHeight + window.scrollY >=
+          document.documentElement.scrollHeight - 8;
+
+      if (atBottom) {
+        return sections[sections.length - 1].id;
+      }
+
+      // Próg lekko poniżej wysokości paska (i scroll-pt-24), żeby po kliknięciu
+      // linku sekcja zawsze złapała aktywny stan
+      const activationLine = (header?.offsetHeight ?? 64) + 64;
+      let current: string | null = null;
+
+      for (const section of sections) {
+        if (section.getBoundingClientRect().top <= activationLine) {
+          current = section.id;
+        }
+      }
+
+      return current;
+    };
+
+    let ticking = false;
+    const updateActive = () => {
+      setActiveSection(getActiveSectionId());
+    };
+
+    const onScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => {
+        updateActive();
+        ticking = false;
+      });
+    };
+
+    updateActive();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+  }
+</script>

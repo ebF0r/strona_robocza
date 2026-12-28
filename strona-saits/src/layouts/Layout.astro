@@ -1,21 +1,35 @@
 ---
+// src/layouts/Layout.astro
 import "../styles/global.css";
+import Navbar from "../components/layout/Navbar.astro";
+import Footer from "../components/layout/Footer.astro";
+import { siteConfig } from "../data/site";
 
 interface Props {
   title: string;
+  description?: string;
 }
 
-const { title } = Astro.props;
+const { title, description = siteConfig.description } = Astro.props;
 ---
 
 <!doctype html>
-<html lang="pl">
+<html lang="pl" class="scroll-smooth scroll-pt-24">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>{title}</title>
   </head>
-  <body class="bg-brand text-slate-100 antialiased">
-    <slot />
+  <body class="bg-brand flex min-h-screen flex-col text-zinc-100 antialiased">
+    <Navbar />
+    <main class="flex-1">
+      <slot />
+    </main>
+    <Footer />
+    <script>
+      document.addEventListener("touchstart", () => {}, { passive: true });
+    </script>
   </body>
 </html>

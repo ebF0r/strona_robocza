@@ -1,14 +1,42 @@
 ---
 import Layout from "../layouts/Layout.astro";
+import { siteConfig } from "../data/site";
 ---
 
-<Layout title="Moja strona">
-  <main class="mx-auto max-w-3xl px-6 py-20">
-    <h1 class="text-4xl font-bold tracking-tight text-white">
-      Astro + Tailwind CSS v4 działa!
+<Layout title={`${siteConfig.name} — Koło Naukowe Cyberbezpieczeństwa`}>
+  <section class="mx-auto max-w-6xl px-4 py-24 sm:px-6">
+    <h1 class="text-4xl font-bold tracking-tight text-white sm:text-5xl">
+      {siteConfig.fullName}
     </h1>
-    <p class="mt-4 text-slate-400">
-      Edytuj src/pages/index.astro, aby zobaczyć zmiany na żywo.
+    <p class="mt-4 max-w-2xl text-zinc-400">
+      Fundament gotowy. Teraz każdą sekcję poniżej zastąpimy osobnym
+      komponentem.
     </p>
-  </main>
+  </section>
+
+  <section
+    id="o-nas"
+    class="mx-auto max-w-6xl border-t border-white/10 px-4 py-24 sm:px-6 min-h-[60vh]"
+  >
+    <h2 class="text-2xl font-bold text-white">O nas</h2>
+    <p class="mt-2 text-slate-400">Miejsce na opis koła.</p>
+  </section>
+
+  <section
+    id="dzialalnosc"
+    class="mx-auto max-w-6xl border-t border-white/10 px-4 py-24 sm:px-6 min-h-[60vh]"
+  >
+    <h2 class="text-2xl font-bold text-white">Działalność</h2>
+    <p class="mt-2 text-slate-400">Miejsce na kafelki ze zdjęciami.</p>
+  </section>
+
+  <section
+    id="wydarzenia"
+    class="mx-auto max-w-6xl border-t border-white/10 px-4 py-24 sm:px-6 min-h-[60vh]"
+  >
+    <h2 class="text-2xl font-bold text-white">Nasze wydarzenia</h2>
+    <p class="mt-2 text-slate-400">
+      Miejsce na KeepITSecure i konferencję SAITS.
+    </p>
+  </section>
 </Layout>
