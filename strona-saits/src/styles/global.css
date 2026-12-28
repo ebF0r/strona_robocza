@@ -1,1 +1,11 @@
 @import "tailwindcss";
+
+@theme inline {
+  --color-brand: var(--color-slate-950);
+}
+
+@layer base {
+  body {
+    font-family: "Inter", sans-serif;
+  }
+}
