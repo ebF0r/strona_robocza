@@ -1,0 +1,484 @@
+---
+// src/components/ui/HeroBackground.astro
+---
+
+<div
+  data-hero-bg
+  aria-hidden="true"
+  class="pointer-events-none absolute inset-0 overflow-hidden"
+>
+  <!-- Delikatne poświaty budujące głębię pod kartami glassmorphism -->
+  <div class="bg-accent/12 absolute -top-32 right-[-10%] h-120 w-120 rounded-full blur-[130px] sm:h-152 sm:w-152"></div>
+  <div class="bg-accent-soft/6 absolute -bottom-32 left-[-8%] h-96 w-96 rounded-full blur-[130px]"></div>
+
+  <!-- Subtelna siatka kropek z miękkim zanikaniem przy krawędziach -->
+  <div class="hero-dot-grid absolute inset-0 opacity-60"></div>
+
+  <!-- Canvas ze ścieżkami PCB i impulsami -->
+  <canvas data-hero-canvas class="absolute inset-0 size-full"></canvas>
+
+  <!-- Płynne wtopienie góry i dołu w tło strony -->
+  <div class="from-brand/50 via-transparent to-brand absolute inset-0 bg-linear-to-b"></div>
+</div>
+
+<style>
+  .hero-dot-grid {
+    background-image: radial-gradient(
+      rgba(255, 255, 255, 0.1) 1px,
+      transparent 1px
+    );
+    background-size: 48px 48px;
+    mask-image: radial-gradient(
+      ellipse 80% 72% at 55% 42%,
+      #000 30%,
+      transparent 100%
+    );
+    -webkit-mask-image: radial-gradient(
+      ellipse 80% 72% at 55% 42%,
+      #000 30%,
+      transparent 100%
+    );
+  }
+</style>
+
+<script>
+  type RGB = [number, number, number];
+
+  interface Point {
+    x: number;
+    y: number;
+  }
+
+  interface Trace {
+    points: Point[];
+    cumLengths: number[];
+    totalLen: number;
+    endHollow: boolean;
+    speed: number;
+    pulseLen: number;
+    headDist: number;
+    delay: number;
+    color: RGB;
+    bloom: number;
+    hasBloomed: boolean;
+  }
+
+  const DIRS: [number, number][] = [
+    [1, 0],
+    [1, 1],
+    [0, 1],
+    [-1, 1],
+    [-1, 0],
+    [-1, -1],
+    [0, -1],
+    [1, -1],
+  ];
+
+  const parseColor = (value: string, fallback: RGB): RGB => {
+    const trimmed = value.trim();
+    const hexMatch = trimmed.match(/^#([0-9a-f]{6})$/i);
+    if (hexMatch) {
+      const n = parseInt(hexMatch[1], 16);
+      return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    }
+    const rgbMatch = trimmed.match(/rgba?\((\d+)[,\s]+(\d+)[,\s]+(\d+)/i);
+    if (rgbMatch) {
+      return [Number(rgbMatch[1]), Number(rgbMatch[2]), Number(rgbMatch[3])];
+    }
+    return fallback;
+  };
+
+  const rgba = (c: RGB, a: number) => `rgba(${c[0]}, ${c[1]}, ${c[2]}, ${a})`;
+
+  const wrapper = document.querySelector<HTMLElement>("[data-hero-bg]");
+  const canvas =
+    wrapper?.querySelector<HTMLCanvasElement>("[data-hero-canvas]");
+  const ctx = canvas?.getContext("2d");
+
+  if (wrapper && canvas && ctx) {
+    const styles = getComputedStyle(document.documentElement);
+    const accentColor = parseColor(
+      styles.getPropertyValue("--color-accent"),
+      [0, 171, 0],
+    );
+    const softColor = parseColor(
+      styles.getPropertyValue("--color-accent-soft"),
+      [135, 211, 99],
+    );
+    const silverColor: RGB = [212, 212, 216];
+
+    const pickColor = (): RGB => {
+      const r = Math.random();
+      if (r < 0.42) return accentColor;
+      if (r < 0.76) return softColor;
+      return silverColor;
+    };
+
+    const reducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    const finePointer = window.matchMedia(
+      "(hover: hover) and (pointer: fine)",
+    ).matches;
+
+    const STEP = 48;
+    let width = 0;
+    let height = 0;
+    let traces: Trace[] = [];
+    let rafId = 0;
+    let lastTime = 0;
+    let isVisible = true;
+
+    const pointer = { x: 0, y: 0, tx: 0, ty: 0, alpha: 0, tAlpha: 0 };
+
+    const getPointAt = (trace: Trace, dist: number): Point => {
+      const d = Math.max(0, Math.min(trace.totalLen, dist));
+      const { points, cumLengths } = trace;
+
+      for (let i = 0; i < cumLengths.length - 1; i++) {
+        const startLen = cumLengths[i];
+        const endLen = cumLengths[i + 1];
+        if (d <= endLen) {
+          const seg = endLen - startLen || 1;
+          const t = (d - startLen) / seg;
+          return {
+            x: points[i].x + (points[i + 1].x - points[i].x) * t,
+            y: points[i].y + (points[i + 1].y - points[i].y) * t,
+          };
+        }
+      }
+      return points[points.length - 1];
+    };
+
+    const buildTrace = (w: number, h: number): Trace | null => {
+      const cols = Math.floor(w / STEP);
+      const rows = Math.floor(h / STEP);
+      if (cols < 5 || rows < 5) return null;
+
+      const offsetX = (w - cols * STEP) / 2;
+      const offsetY = (h - rows * STEP) / 2;
+
+      let cx = 1 + Math.floor(Math.random() * (cols - 2));
+      let cy = 1 + Math.floor(Math.random() * (rows - 2));
+      let dirIdx = [0, 2, 4, 6][Math.floor(Math.random() * 4)];
+
+      const points: Point[] = [
+        { x: offsetX + cx * STEP, y: offsetY + cy * STEP },
+      ];
+      const segments = 3 + Math.floor(Math.random() * 4);
+
+      for (let s = 0; s < segments; s++) {
+        const [dx, dy] = DIRS[dirIdx];
+        const isDiagonal = dx !== 0 && dy !== 0;
+        const lenSteps = isDiagonal
+          ? 1 + Math.floor(Math.random() * 2)
+          : 2 + Math.floor(Math.random() * 4);
+
+        const nx = cx + dx * lenSteps;
+        const ny = cy + dy * lenSteps;
+
+        if (nx < 1 || nx > cols - 1 || ny < 1 || ny > rows - 1) break;
+
+        cx = nx;
+        cy = ny;
+        points.push({ x: offsetX + cx * STEP, y: offsetY + cy * STEP });
+
+        // Maksymalny skręt ±45° daje czysty, płynny kształt ścieżek PCB
+        const turn = Math.random() < 0.45 ? -1 : Math.random() < 0.9 ? 1 : 0;
+        dirIdx = (dirIdx + turn + 8) % 8;
+      }
+
+      if (points.length < 3) return null;
+
+      const cumLengths = [0];
+      let totalLen = 0;
+      for (let i = 1; i < points.length; i++) {
+        totalLen += Math.hypot(
+          points[i].x - points[i - 1].x,
+          points[i].y - points[i - 1].y,
+        );
+        cumLengths.push(totalLen);
+      }
+
+      if (totalLen < STEP * 4) return null;
+
+      const pulseLen = 100 + Math.random() * 90;
+      const startMidway = Math.random() < 0.45;
+
+      return {
+        points,
+        cumLengths,
+        totalLen,
+        endHollow: Math.random() < 0.55,
+        speed: 55 + Math.random() * 50,
+        pulseLen,
+        headDist: startMidway ? Math.random() * totalLen : 0,
+        delay: startMidway ? 0 : Math.random() * 4.5,
+        color: pickColor(),
+        bloom: 0,
+        hasBloomed: false,
+      };
+    };
+
+    const generate = (w: number, h: number) => {
+      const targetCount = Math.max(10, Math.min(24, Math.round(w / 62)));
+      const next: Trace[] = [];
+      let attempts = 0;
+
+      while (next.length < targetCount && attempts < targetCount * 10) {
+        attempts++;
+        const trace = buildTrace(w, h);
+        if (trace) next.push(trace);
+      }
+
+      traces = next;
+    };
+
+    const resize = (force = false) => {
+      const rect = wrapper.getBoundingClientRect();
+      const newW = Math.round(rect.width);
+      const newH = Math.round(rect.height);
+      if (newW === 0 || newH === 0) return;
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(newW * dpr);
+      canvas.height = Math.round(newH * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const shouldRegenerate =
+        force ||
+        traces.length === 0 ||
+        Math.abs(newW - width) > 40 ||
+        Math.abs(newH - height) > 120;
+
+      width = newW;
+      height = newH;
+
+      if (shouldRegenerate) generate(width, height);
+      if (reducedMotion) render(0);
+    };
+
+    const drawPad = (
+      p: Point,
+      hollow: boolean,
+      baseAlpha: number,
+      highlight: number,
+      color: RGB,
+    ) => {
+      const r = hollow ? 3.5 : 2.3;
+      const strokeC =
+        highlight > 0
+          ? rgba(color, 0.25 + highlight * 0.6)
+          : `rgba(255, 255, 255, ${baseAlpha})`;
+
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, r + highlight * 0.8, 0, Math.PI * 2);
+
+      if (hollow) {
+        ctx.strokeStyle = strokeC;
+        ctx.lineWidth = 1.25;
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = strokeC;
+        ctx.fill();
+      }
+    };
+
+    const render = (dt: number) => {
+      ctx.clearRect(0, 0, width, height);
+
+      // Płynna reakcja na kursor (tylko desktop z myszką)
+      if (finePointer && !reducedMotion) {
+        pointer.x += (pointer.tx - pointer.x) * 0.08;
+        pointer.y += (pointer.ty - pointer.y) * 0.08;
+        pointer.alpha += (pointer.tAlpha - pointer.alpha) * 0.06;
+
+        if (pointer.alpha > 0.01) {
+          const spot = ctx.createRadialGradient(
+            pointer.x,
+            pointer.y,
+            0,
+            pointer.x,
+            pointer.y,
+            260,
+          );
+          spot.addColorStop(0, rgba(accentColor, 0.09 * pointer.alpha));
+          spot.addColorStop(0.5, rgba(softColor, 0.03 * pointer.alpha));
+          spot.addColorStop(1, "rgba(0, 0, 0, 0)");
+          ctx.fillStyle = spot;
+          ctx.fillRect(0, 0, width, height);
+        }
+      }
+
+      // 1. Bazowe, stonowane ścieżki PCB
+      ctx.lineWidth = 1;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      for (const trace of traces) {
+        const { points } = trace;
+        ctx.beginPath();
+        ctx.moveTo(points[0].x, points[0].y);
+        for (let i = 1; i < points.length; i++) {
+          ctx.lineTo(points[i].x, points[i].y);
+        }
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.055)";
+        ctx.stroke();
+
+        const startPt = points[0];
+        const endPt = points[points.length - 1];
+
+        let startGlow = 0;
+        let endGlow = trace.bloom;
+
+        if (finePointer && pointer.alpha > 0.05) {
+          const ds = Math.hypot(startPt.x - pointer.x, startPt.y - pointer.y);
+          const de = Math.hypot(endPt.x - pointer.x, endPt.y - pointer.y);
+          if (ds < 180)
+            startGlow = Math.max(startGlow, (1 - ds / 180) * pointer.alpha);
+          if (de < 180)
+            endGlow = Math.max(endGlow, (1 - de / 180) * pointer.alpha);
+        }
+
+        drawPad(startPt, false, 0.14, startGlow, softColor);
+        drawPad(endPt, trace.endHollow, 0.18, endGlow, trace.color);
+
+        // Delikatny rozbłysk pierścienia na końcu ścieżki
+        if (trace.bloom > 0.02) {
+          const bloomR = 5 + (1 - trace.bloom) * 16;
+          ctx.beginPath();
+          ctx.arc(endPt.x, endPt.y, bloomR, 0, Math.PI * 2);
+          ctx.strokeStyle = rgba(trace.color, trace.bloom * 0.45);
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+      }
+
+      // 2. Płynące impulsy danych
+      const SUB_SEGMENTS = 14;
+      for (const trace of traces) {
+        if (!reducedMotion && dt > 0) {
+          trace.bloom = Math.max(0, trace.bloom - dt * 1.35);
+
+          if (trace.delay > 0) {
+            trace.delay -= dt;
+            continue;
+          }
+
+          trace.headDist += trace.speed * dt;
+
+          if (!trace.hasBloomed && trace.headDist >= trace.totalLen) {
+            trace.hasBloomed = true;
+            trace.bloom = 1;
+          }
+
+          if (trace.headDist - trace.pulseLen > trace.totalLen) {
+            trace.headDist = 0;
+            trace.hasBloomed = false;
+            trace.delay = 1.4 + Math.random() * 4.2;
+            trace.color = pickColor();
+            continue;
+          }
+        } else if (trace.headDist === 0) {
+          continue;
+        }
+
+        const startD = Math.max(0, trace.headDist - trace.pulseLen);
+        const endD = Math.min(trace.totalLen, trace.headDist);
+        if (endD <= startD) continue;
+
+        ctx.lineWidth = 1.6;
+        ctx.lineCap = "round";
+
+        for (let i = 0; i < SUB_SEGMENTS; i++) {
+          const t0 = i / SUB_SEGMENTS;
+          const t1 = (i + 1) / SUB_SEGMENTS;
+          const p0 = getPointAt(trace, startD + (endD - startD) * t0);
+          const p1 = getPointAt(trace, startD + (endD - startD) * t1);
+
+          ctx.beginPath();
+          ctx.moveTo(p0.x, p0.y);
+          ctx.lineTo(p1.x, p1.y);
+          ctx.strokeStyle = rgba(trace.color, t1 * t1 * 0.72);
+          ctx.stroke();
+        }
+
+        // Główka impulsu (lekka poświata bez kosztownego shadowBlur)
+        if (trace.headDist > 0 && trace.headDist <= trace.totalLen) {
+          const head = getPointAt(trace, trace.headDist);
+          ctx.beginPath();
+          ctx.arc(head.x, head.y, 5.5, 0, Math.PI * 2);
+          ctx.fillStyle = rgba(trace.color, 0.2);
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.arc(head.x, head.y, 2.1, 0, Math.PI * 2);
+          ctx.fillStyle = rgba(trace.color, 0.95);
+          ctx.fill();
+        }
+      }
+    };
+
+    const loop = (now: number) => {
+      if (!isVisible || document.hidden) {
+        rafId = 0;
+        return;
+      }
+      if (lastTime === 0) lastTime = now;
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+
+      render(dt);
+      rafId = requestAnimationFrame(loop);
+    };
+
+    const start = () => {
+      if (reducedMotion || rafId !== 0 || !isVisible || document.hidden) return;
+      lastTime = 0;
+      rafId = requestAnimationFrame(loop);
+    };
+
+    const stop = () => {
+      if (rafId !== 0) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+    };
+
+    resize(true);
+    start();
+
+    const ro = new ResizeObserver(() => resize(false));
+    ro.observe(wrapper);
+
+    const section = wrapper.parentElement;
+    if (section) {
+      const io = new IntersectionObserver(
+        (entries) => {
+          isVisible = entries[0]?.isIntersecting ?? true;
+          if (isVisible) start();
+          else stop();
+        },
+        { threshold: 0.01 },
+      );
+      io.observe(section);
+
+      if (finePointer && !reducedMotion) {
+        section.addEventListener("pointermove", (e) => {
+          const rect = wrapper.getBoundingClientRect();
+          pointer.tx = e.clientX - rect.left;
+          pointer.ty = e.clientY - rect.top;
+          pointer.tAlpha = 1;
+        });
+        section.addEventListener("pointerleave", () => {
+          pointer.tAlpha = 0;
+        });
+      }
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) stop();
+      else start();
+    });
+  }
+</script>
