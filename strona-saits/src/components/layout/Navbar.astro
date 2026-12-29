@@ -44,7 +44,7 @@ const getSectionId = (href: string) =>
             data-section-id={getSectionId(item.href)}
             data-active={active ? "true" : undefined}
             aria-current={active ? "page" : undefined}
-            class="group hover:text-white active:bg-white/10 active:text-accent data-[active=true]:bg-accent/10 data-[active=true]:text-accent relative rounded-lg px-3.5 py-2.5 text-sm font-medium text-zinc-300 transition-colors hover:bg-white/5"
+            class="group active:text-accent data-[active=true]:text-accent data-[active=true]:hover:text-accent relative px-3.5 py-2.5 text-sm font-medium text-zinc-300 transition-colors hover:text-white"
           >
             {item.label}
             <span
@@ -56,9 +56,9 @@ const getSectionId = (href: string) =>
       })}
     </nav>
 
-    <!-- Sociale + CTA Discord + hamburger -->
+    <!-- Sociale + hamburger -->
     <div class="flex items-center gap-2 sm:gap-3">
-      <SocialLinks onlyPrimary class="hidden sm:flex" />
+      <SocialLinks onlyPrimary highlight={["discord"]} class="hidden sm:flex" />
 
       <button
         id="menu-toggle"
@@ -110,7 +110,7 @@ const getSectionId = (href: string) =>
             data-section-id={getSectionId(item.href)}
             data-active={active ? "true" : undefined}
             aria-current={active ? "page" : undefined}
-            class="group active:bg-white/10 active:text-accent data-[active=true]:bg-accent/10 data-[active=true]:text-accent relative block touch-manipulation rounded-lg py-3 pr-3.5 pl-4 text-base font-medium text-zinc-200 transition-colors hover:bg-white/5 hover:text-white"
+            class="group active:text-accent data-[active=true]:text-accent data-[active=true]:hover:text-accent relative block touch-manipulation py-3 pr-3.5 pl-4 text-base font-medium text-zinc-200 transition-colors hover:text-white"
           >
             <span
               aria-hidden="true"

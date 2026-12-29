@@ -4,12 +4,14 @@ import { siteConfig, type SocialId } from "../../data/site";
 interface Props {
   onlyPrimary?: boolean;
   exclude?: SocialId[];
+  highlight?: SocialId[];
   class?: string;
 }
 
 const {
   onlyPrimary = false,
   exclude = [],
+  highlight = [],
   class: className = "",
 } = Astro.props;
 
@@ -31,25 +33,34 @@ const iconPaths: Record<SocialId, string> = {
 ---
 
 <ul class:list={["flex items-center gap-2", className]}>
-  {items.map((social) => (
-    <li>
-      <a
-        href={social.href}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label={`${social.name} (otwiera w nowej karcie)`}
-        title={social.name}
-        class="hover:text-accent hover:border-accent/40 active:text-accent active:border-accent/40 inline-flex size-9 touch-manipulation items-center justify-center rounded-lg border border-white/10 text-zinc-300 transition hover:bg-white/5 active:scale-95 active:bg-white/10"
-      >
-        <svg
-          viewBox="0 0 24 24"
-          fill="currentColor"
-          class="size-4"
-          aria-hidden="true"
+  {items.map((social) => {
+    const isHighlighted = highlight.includes(social.id);
+
+    return (
+      <li>
+        <a
+          href={social.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`${social.name} (otwiera w nowej karcie)`}
+          title={social.name}
+          class:list={[
+            "inline-flex size-9 touch-manipulation items-center justify-center rounded-lg border transition active:scale-95",
+            isHighlighted
+              ? "text-accent hover:text-accent-hover hover:border-accent/40 active:text-accent-hover border-white/10 hover:bg-white/5 active:bg-white/10"
+              : "hover:text-accent hover:border-accent/40 active:text-accent active:border-accent/40 border-white/10 text-zinc-300 hover:bg-white/5 active:bg-white/10",
+          ]}
         >
-          <path d={iconPaths[social.id]} />
-        </svg>
-      </a>
-    </li>
-  ))}
+          <svg
+            viewBox="0 0 24 24"
+            fill="currentColor"
+            class="size-4"
+            aria-hidden="true"
+          >
+            <path d={iconPaths[social.id]} />
+          </svg>
+        </a>
+      </li>
+    );
+  })}
 </ul>

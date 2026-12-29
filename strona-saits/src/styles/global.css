@@ -12,9 +12,3 @@
   /* Środkowy odcień z odcisku palca (dobry do detali i animacji w Hero) */
   --color-accent-soft: #87d363;
 }
-
-@layer base {
-  body {
-    font-family: "Inter", sans-serif;
-  }
-}
