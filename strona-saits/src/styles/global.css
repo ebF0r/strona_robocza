@@ -21,7 +21,7 @@
 
   /* Animacje */
   --animate-hero-fade-up: hero-fade-up 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
-  --animate-trace-flow: trace-flow 6.5s ease-in-out infinite;
+  --animate-cursor-blink: cursor-blink 1.05s step-end infinite;
 }
 
 @keyframes hero-fade-up {
@@ -35,14 +35,13 @@
   }
 }
 
-@keyframes trace-flow {
+@keyframes cursor-blink {
   0%,
-  100% {
-    stroke-dashoffset: 0;
-    opacity: 0.55;
-  }
-  50% {
-    stroke-dashoffset: -120;
+  49% {
     opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
   }
 }

@@ -1,0 +1,78 @@
+---
+// src/components/sections/About.astro
+import { Image } from "astro:assets";
+import teamPhoto from "../../assets/about/team.jpg";
+---
+
+<section id="o-nas" class="border-t border-white/10 py-20 sm:py-28 lg:py-32">
+  <div class="mx-auto max-w-6xl px-4 sm:px-6">
+    <div class="grid items-center gap-12 lg:grid-cols-12 lg:gap-16">
+      <!-- Lewa kolumna: czysty tekst bez sztucznego paska KPI -->
+      <div class="lg:col-span-5">
+        <p class="text-accent font-mono text-xs font-medium tracking-widest uppercase">
+          Kim jesteśmy?
+        </p>
+
+        <h2 class="font-display mt-3 text-3xl font-semibold tracking-tight text-white sm:text-4xl lg:text-5xl">
+          O nas
+        </h2>
+
+        <div class="mt-6 space-y-4 text-base leading-relaxed text-zinc-300">
+          <p>
+            Jesteśmy grupą studentów Politechniki Rzeszowskiej działającą od
+            2012 roku. Zajmujemy się bezpieczeństwem systemów i sieci
+            komputerowych, testami penetracyjnymi, ochroną tożsamości oraz
+            bezpieczeństwem informacji.
+          </p>
+          <p class="text-zinc-400">
+            Poza wspólną nauką i warsztatami bierzemy udział w CTF-ach,
+            organizujemy wyjazdy oraz prowadzimy na uczelni konferencję SAITS i
+            olimpiadę KeepITSecure. Dołączyć może każdy — niezależnie od roku
+            studiów i tego, ile już potrafi.
+          </p>
+        </div>
+
+        <a
+          href="/#dzialalnosc"
+          class="group text-accent hover:text-accent-hover active:text-accent-hover mt-8 inline-flex touch-manipulation items-center gap-2 text-sm font-medium transition-colors"
+        >
+          <span>Zobacz, czym się zajmujemy</span>
+          <span
+            aria-hidden="true"
+            class="transition-transform duration-200 group-hover:translate-x-1"
+          >
+            →
+          </span>
+        </a>
+      </div>
+
+      <!-- Prawa kolumna: zdjęcie z winietą i subtelnym przybliżeniem -->
+      <div class="lg:col-span-7">
+        <figure>
+          <div class="group relative overflow-hidden rounded-2xl border border-white/10 transition-colors duration-300 hover:border-white/20">
+            <Image
+              src={teamPhoto}
+              alt="Członkowie koła naukowego SAITS podczas wyjazdu do Deloitte"
+              class="aspect-4/3 w-full object-cover brightness-90 transition duration-700 ease-out group-hover:scale-103 group-hover:brightness-100"
+            />
+
+            <!-- Miękka winieta ze wszystkich stron -->
+            <div
+              aria-hidden="true"
+              class="about-vignette pointer-events-none absolute inset-0 transition-opacity duration-500 group-hover:opacity-70"
+            ></div>
+          </div>
+        </figure>
+      </div>
+    </div>
+  </div>
+</section>
+<style>
+  .about-vignette {
+    background: radial-gradient(
+      ellipse 85% 80% at 50% 50%,
+      transparent 48%,
+      rgba(7, 9, 8, 0.6) 100%
+    );
+  }
+</style>
